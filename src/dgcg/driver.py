@@ -74,10 +74,11 @@ from dgcg.lib import config
 
 def mainDGCG():
 
-    global StartRun,EndRun # necesitan ser globales estas variables?
 
     # starting to count time
-    StartRun = timer()
+
+    start_time = timer()
+
 
     #inicializar tqm library
 
@@ -979,9 +980,10 @@ def mainDGCG():
 
     # computing running time
 
-    EndRun = timer()
 
-    RunTime = EndRun - StartRun
+    RunTime = timer() - start_time
+
+
 
     RunTimeMin = RunTime/60
 
