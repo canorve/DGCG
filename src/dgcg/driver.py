@@ -72,7 +72,7 @@ from dgcg.lib import config
 #  main code:  #
 ################
 
-def mainDGCG():
+def mainDGCG(argv=None):
 
 
     # starting to count time
@@ -80,15 +80,22 @@ def mainDGCG():
     start_time = timer()
 
 
-    #inicializar tqm library
+    parser = argparse.ArgumentParser(
+        description="DGCG: Driver for GALFIT on Cluster Galaxies",
+    )
+    parser.add_argument(
+        "config_file",
+        metavar="ConfigFile",
+        help="Path to the DGCG configuration file (.ini)",
+    )
+    args = parser.parse_args(argv)
 
-    parser = argparse.ArgumentParser(description="DGCG: Driver for GALFIT on Cluster Galaxies")
-
-    # required arguments
-    parser.add_argument("ConfigFile", help="DGCG configuration file ")
 
 
-    args = parser.parse_args()
+    #lastmod
+
+
+
 
     InFile = args.ConfigFile 
 
