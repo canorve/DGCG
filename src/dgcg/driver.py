@@ -92,14 +92,13 @@ def mainDGCG(argv=None):
 
 
 
+
+    ParVar = load_run_parameters(args.config_file)
+
+    #modify read_config and ParVar 
+
+
     #lastmod
-
-
-
-
-    InFile = args.ConfigFile 
-
-    ParVar = config.read_config(InFile) #checkfunction new variables 
 
     #   initialize default variables
     #################################################
@@ -1022,8 +1021,66 @@ def mainDGCG(argv=None):
 
 
 
-    ##############################################################
-    ###########  End of program ##################################
+
+
+def load_run_parameters(config_file):
+    """Load DGCG settings from an INI file.
+
+    Parameters
+    ----------
+    config_file : str or pathlib.Path
+        Path to the DGCG configuration file.
+
+    Returns
+    -------
+    dgcg.lib.core.ParamFile
+        Run parameters with the parsed INI settings applied.
+    """
+    values = config.read_config(config_file)
+    parameters = core.ParamFile()
+
+    parameters.Img = values["img"]
+    parameters.SexCat = values["sexcat"]
+    parameters.FileOut = values["fileout"]
+    parameters.SigImg = values["sigimg"]
+    parameters.MaskImg = values["maskimg"]
+    parameters.PsfDir = values["psfdir"]
+    parameters.MagZpt = values["magzpt"]
+    parameters.PlateScale = values["plate"]
+
+    parameters.FitFunc = values["fitfunc"]
+    parameters.ConvBox = values["convbox"]
+    parameters.FitBox = values["fitbox"]
+    parameters.Constraints = values["constraints"]
+    parameters.imax = values["imax"]
+
+    parameters.KronScale = values["kronscale"]
+    parameters.GalClas = values["galclas"]
+    parameters.MagDiff = values["magdiff"]
+    parameters.Offset = values["offset"]
+    parameters.MagMax = values["magmax"]
+    parameters.MaxFit = values["maxfit"]
+    parameters.FlagSex = values["flagsex"]
+    parameters.NSer = values["nser"]
+    parameters.SatRegionScale = values["satregionscale"]
+
+    parameters.Erase = values["erase"]
+    parameters.Split = values["split"]
+    parameters.ColPar = values["colpar"]
+    parameters.Overwrite = values["overwrite"]
+
+
+
+    return parameters
+
+ 
+
+if __name__ == "__main__":
+    mainDGCG()
+
+
+    #####################################
+    ###########  End of program #########
 
 
     #     ______________________________________________________________________
