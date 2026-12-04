@@ -13,7 +13,7 @@ import scipy.special
 from timeit import default_timer as timer
 import argparse 
 from configparser import Error as ConfigError
-
+from pathlib import Path
 
 
 from dgcg.lib import core 
@@ -70,32 +70,22 @@ def mainDGCG(argv=None):
 
 
 
-
-    #lastmod
-
-    #   initialize default variables
-    #################################################
-    #   creating a Object for input file parameters
-    # ParVar = core.ParamFile() #remove
-    #################################################
-
-    # read parameter file
-    # catfil.ReadFile(ParVar,InFile) # remove
-
-    # verify parameters have sane values
-    # temporalmente desabilitado
-    # check.CheckSaneValues(ParVar)
-
-
     #########################################
     ### deleting any previous files run by DGCG
 
+
+    if ParVar.Overwrite:
+        Path(ParVar.Crashes).unlink(missing_ok=True)
+
+
+
+    #continue with the rest of runcmd
+
+
+    #lastmod
+
     # check mover a una funcion: cleanfiles. mover dentro de una nuevo archivo 
     # check change options of sp.run to os.function check if available 
-
-    runcmd = "rm {}".format(ParVar.Crashes)
-    errrm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                   stderr=sp.PIPE, universal_newlines=True)
 
 
     runcmd = "rm {}".format(ParVar.Fitted)
