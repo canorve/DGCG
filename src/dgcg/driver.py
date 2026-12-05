@@ -2,14 +2,9 @@
 
 
 import numpy as np
-import sys
 import os
-import stat
 import subprocess as sp
 import os.path
-from astropy.io import fits
-import scipy
-import scipy.special
 from timeit import default_timer as timer
 import argparse 
 from configparser import Error as ConfigError
@@ -17,7 +12,6 @@ from pathlib import Path
 
 
 from dgcg.lib import core 
-from dgcg.lib import check
 from dgcg.lib import image
 from dgcg.lib import catfil
 from dgcg.lib import config 
@@ -74,123 +68,12 @@ def mainDGCG(argv=None):
     ### deleting any previous files run by DGCG
 
 
-    if ParVar.Overwrite:
-        Path(ParVar.Crashes).unlink(missing_ok=True)
-
-
-
-    #continue with the rest of runcmd
-
+    cleanFiles(ParVar)        
 
     #lastmod
 
     # check mover a una funcion: cleanfiles. mover dentro de una nuevo archivo 
     # check change options of sp.run to os.function check if available 
-
-
-    runcmd = "rm {}".format(ParVar.Fitted)
-    errrm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                   stderr=sp.PIPE, universal_newlines=True)
-
-
-    runcmd = "rm inforegion"
-    errrm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                   stderr=sp.PIPE, universal_newlines=True)
-
-
-    runcmd = "rm fits.log"
-    errrm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                   stderr=sp.PIPE, universal_newlines=True)
-
-
-    runcmd = "rm fitlog.dgcg"
-    errrm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                   stderr=sp.PIPE, universal_newlines=True)
-
-    runcmd = "rm objflags"
-    errrm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                   stderr=sp.PIPE, universal_newlines=True)
-
-
-    runcmd = "rm psf.temp"
-    errrm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                   stderr=sp.PIPE, universal_newlines=True)
-
-
-    runcmd = "rm {}".format(ParVar.OffsetPos)
-    errrm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                   stderr=sp.PIPE, universal_newlines=True)
-
-
-    runcmd = "rm {}".format(ParVar.SexSort)
-    errrm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                   stderr=sp.PIPE, universal_newlines=True)
-
-    runcmd = "rm {}".format(ParVar.SexArSort)
-    errrm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                   stderr=sp.PIPE, universal_newlines=True)
-
-    runcmd = "rm {}".format(ParVar.SkyCrashes)
-    errrm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                   stderr=sp.PIPE, universal_newlines=True)
-
-    #    runcmd = "rm {}".format(ParVar.SkyFitted)
-    #    errrm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-    #                   stderr=sp.PIPE, universal_newlines=True)
-
-
-    runcmd = "rm {}".format(ParVar.ListObjs)
-    errrm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                   stderr=sp.PIPE, universal_newlines=True)
-
-
-    runcmd = "rm {}*".format(ParVar.FileOut)
-    errm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                      stderr=sp.PIPE, universal_newlines=True)
-
-    runcmd = "rm galfit.*"
-    errm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                      stderr=sp.PIPE, universal_newlines=True)
-
-    runcmd = "rm {}*".format(ParVar.Ds9OutName)
-    errm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                      stderr=sp.PIPE, universal_newlines=True)
-
-
-    #    runcmd = "rm -r {}".format(ParVar.InputDir)
-    #    errm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-    #                      stderr=sp.PIPE, universal_newlines=True)
-
-    runcmd = "rm -r {}".format(ParVar.SkyDir)
-    errm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                      stderr=sp.PIPE, universal_newlines=True)
-
-    runcmd = "rm -r {}".format(ParVar.OutputDir)
-    errm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                      stderr=sp.PIPE, universal_newlines=True)
-
-    runcmd = "rm -r {}".format(ParVar.TempDir)
-    errm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                      stderr=sp.PIPE, universal_newlines=True)
-
-    runcmd = "rm -r {}".format(ParVar.RunDir)
-    errm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                      stderr=sp.PIPE, universal_newlines=True)
-
-    runcmd = "rm -r {}".format(ParVar.ReRunDir)
-    errm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                      stderr=sp.PIPE, universal_newlines=True)
-
-
-    runcmd = "rm -r {}".format(ParVar.MaskDir)
-    errm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                      stderr=sp.PIPE, universal_newlines=True)
-
-
-    runcmd = "rm fit.log"
-    errrm = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                   stderr=sp.PIPE, universal_newlines=True)
-
 
 
     ####################################### check mover a una funcion?
@@ -1035,6 +918,53 @@ def load_run_parameters(config_file):
 
 
     return parameters
+
+
+
+
+
+def cleanFiles(ParVar:dict):
+
+
+    if ParVar.Overwrite:
+
+        Path(ParVar.Crashes).unlink(missing_ok=True)
+        Path(ParVar.Fitted).unlink(missing_ok=True)
+        Path("inforegion").unlink(missing_ok=True)
+        Path("fits.log").unlink(missing_ok=True)
+        Path("fitlog.dgcg").unlink(missing_ok=True)
+        Path("objflags").unlink(missing_ok=True)
+        Path("psf.temp").unlink(missing_ok=True)
+        Path(ParVar.OffsetPos).unlink(missing_ok=True)
+        Path(ParVar.SexSort).unlink(missing_ok=True)
+        Path(ParVar.SkyCrashes).unlink(missing_ok=True)
+        Path(ParVar.ListObjs).unlink(missing_ok=True)
+
+        Path(f"{ParVar.FileOut}.csv").unlink(missing_ok=True)
+        Path(f"{ParVar.FileOut}.dgcg").unlink(missing_ok=True)
+        Path(f"{ParVar.FileOut}.fits").unlink(missing_ok=True)
+
+        Path(ParVar.SkyDir).unlink(missing_ok=True)
+        Path(ParVar.OutputDir).unlink(missing_ok=True)
+        Path(ParVar.TempDir).unlink(missing_ok=True)
+        Path(ParVar.RunDir).unlink(missing_ok=True)
+        Path(ParVar.ReRunDir).unlink(missing_ok=True)
+        Path(ParVar.MaskDir).unlink(missing_ok=True)
+        Path("fit.log").unlink(missing_ok=True)
+
+
+        ds9_prefix = Path(ParVar.Ds9OutName)
+
+        for path in ds9_prefix.parent.glob(f"{ds9_prefix.name}*"):
+            if path.is_file():
+                path.unlink(missing_ok=True)
+
+
+        for path in Path.cwd().glob("galfit.*"):
+            if path.is_file():
+                path.unlink(missing_ok=True)
+
+
 
  
 
