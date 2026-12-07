@@ -868,23 +868,21 @@ def mainDGCG(argv=None):
 
 
 
-
 def load_run_parameters(config_file):
-    """Load DGCG settings from an INI file.
+    """Load INI settings into the existing run state.
 
     Parameters
     ----------
     config_file : str or pathlib.Path
-        Path to the DGCG configuration file.
+        Path to the DGCG INI file.
 
     Returns
     -------
     dgcg.lib.core.ParamFile
-        Run parameters with the parsed INI settings applied.
+        Run state with INI settings and defaults for internal fields.
     """
     values = config.read_config(config_file)
     parameters = core.ParamFile()
-
     parameters.Img = values["img"]
     parameters.SexCat = values["sexcat"]
     parameters.FileOut = values["fileout"]
@@ -893,38 +891,49 @@ def load_run_parameters(config_file):
     parameters.PsfDir = values["psfdir"]
     parameters.MagZpt = values["magzpt"]
     parameters.PlateScale = values["plate"]
-
     parameters.FitFunc = values["fitfunc"]
     parameters.ConvBox = values["convbox"]
     parameters.FitBox = values["fitbox"]
+    parameters.KronScale = values["kronscale"]
     parameters.Constraints = values["constraints"]
     parameters.imax = values["imax"]
-
-    parameters.KronScale = values["kronscale"]
     parameters.GalClas = values["galclas"]
     parameters.MagDiff = values["magdiff"]
     parameters.Offset = values["offset"]
     parameters.MagMax = values["magmax"]
     parameters.MaxFit = values["maxfit"]
     parameters.FlagSex = values["flagsex"]
-    parameters.NSer = values["nser"]
+    parameters.NSerRange = values["nser"]
+    # The existing GALFIT writer still expects a scalar initial index.
+    parameters.NSer = parameters.NSerRange[0]
+    parameters.BT = values["bt"]
+    parameters.MagMin = values["magmin"]
+    parameters.BarsReg = values["barsreg"]
+    parameters.MorphClass = values["morphclass"]
+    parameters.Ds9SatReg = values["satreg"]
+    parameters.SkyFit = values["skyfit"]
+    parameters.SkyFixed = values["skyfixed"]
+    parameters.Jobs = values["jobs"]
+    parameters.Nice = values["nice"]
     parameters.SatRegionScale = values["satregionscale"]
-
     parameters.Erase = values["erase"]
     parameters.Split = values["split"]
     parameters.ColPar = values["colpar"]
     parameters.Overwrite = values["overwrite"]
-
-
 
     return parameters
 
 
 
 
+def cleanFiles(ParVar: core.ParamFile):
+    """Remove products from earlier runs when overwrite is enabled.
 
-def cleanFiles(ParVar:dict):
-
+    Parameters
+    ----------
+    ParVar : core.ParamFile
+        Run parameters containing the generated file and directory paths.
+    """
 
     if ParVar.Overwrite:
 
@@ -944,12 +953,19 @@ def cleanFiles(ParVar:dict):
         Path(f"{ParVar.FileOut}.dgcg").unlink(missing_ok=True)
         Path(f"{ParVar.FileOut}.fits").unlink(missing_ok=True)
 
-        Path(ParVar.SkyDir).unlink(missing_ok=True)
-        Path(ParVar.OutputDir).unlink(missing_ok=True)
-        Path(ParVar.TempDir).unlink(missing_ok=True)
-        Path(ParVar.RunDir).unlink(missing_ok=True)
-        Path(ParVar.ReRunDir).unlink(missing_ok=True)
-        Path(ParVar.MaskDir).unlink(missing_ok=True)
+        for directory in (
+            ParVar.SkyDir,
+            ParVar.OutputDir,
+            ParVar.TempDir,
+            ParVar.RunDir,
+            ParVar.ReRunDir,
+            ParVar.MaskDir,
+        ):
+            path = Path(directory)
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path)
+            else:
+                path.unlink(missing_ok=True)
         Path("fit.log").unlink(missing_ok=True)
 
 
