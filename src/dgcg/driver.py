@@ -9,7 +9,7 @@ from timeit import default_timer as timer
 import argparse 
 from configparser import Error as ConfigError
 from pathlib import Path
-
+from astropy import fits
 
 from dgcg.lib import core 
 from dgcg.lib import image
@@ -64,30 +64,31 @@ def mainDGCG(argv=None):
 
 
 
-    #########################################
-    ### deleting any previous files run by DGCG
-
-
+    ### deleting any previous files run by DGCG:
     cleanFiles(ParVar)        
+
+
+    header = fits.getheader(ParVar.Img, ext=0)
+
+    ParVar.NCol = header["NAXIS1"]
+    ParVar.NRow = header["NAXIS2"]
+    ParVar.ExpTime = header.get("EXPTIME", 1)
+    ParVar.Gain = header.get("GAIN", 7)
+
+
 
     #lastmod
 
-    # check mover a una funcion: cleanfiles. mover dentro de una nuevo archivo 
-    # check change options of sp.run to os.function check if available 
 
-
-    ####################################### check mover a una funcion?
-
-
-    (ParVar.NCol, ParVar.NRow) = image.GetAxis(ParVar.Img)
-    (ParVar.ExpTime)           = image.GetExpTime(ParVar.Img)
-    (ParVar.Gain)              = image.GetGain(ParVar.Img)
-    #(ParVar.Rdnoise)           = image.GetRdnoise(ParVar.Img) #remove
 
 
     ParVar.Total = catfil.CatArSort(ParVar)
-
     ParVar.Total = catfil.CatSort(ParVar)
+
+
+
+
+
 
 
     ##### segmentation mask is the mask image

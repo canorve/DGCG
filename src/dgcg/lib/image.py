@@ -11,7 +11,7 @@ import subprocess as sp
 from dgcg.lib import check
 
 
-
+#Deprecated
 def GetAxis(Image):
     # k Check
     "Get number of rows and columns from the image"
@@ -26,6 +26,7 @@ def GetAxis(Image):
     return ncol, nrow
 
 
+#Deprecated
 def GetGain(Image):
     # k Check
     "Get gain from the image"
@@ -38,6 +39,7 @@ def GetGain(Image):
     return gain
 
 
+#Deprecated
 def GetRdnoise(Image):
     # k Check
     "Get Rdnoise from the image"
@@ -50,6 +52,7 @@ def GetRdnoise(Image):
     return rdnoise
 
 
+#Deprecated
 def GetExpTime(Image):
     # k Check
     "Get exposition time from the image"
