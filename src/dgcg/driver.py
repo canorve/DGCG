@@ -77,15 +77,16 @@ def mainDGCG(argv=None):
 
 
 
-    #lastmod
+    # Draw larger mask ellipses first so smaller objects keep their labels.
+    catfil.CatArSort(ParVar)
 
-
-
-
-    ParVar.Total = catfil.CatArSort(ParVar)
+    # Process fitting targets from lower (brighter) to higher (fainter) magnitude.
     ParVar.Total = catfil.CatSort(ParVar)
 
 
+
+
+    #lastmod
 
 
 
