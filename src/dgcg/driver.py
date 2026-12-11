@@ -84,28 +84,11 @@ def mainDGCG(argv=None):
     ParVar.Total = catfil.CatSort(ParVar)
 
 
+    image.build_segmentation_mask(ParVar)
 
 
     #lastmod
 
-
-
-
-
-    ##### segmentation mask is the mask image
-
-    if ((not(os.path.isfile(ParVar.SegFile))) or (ParVar.Overwrite == 1)):
-
-        image.MakeImage(ParVar.SegFile, ParVar.NCol, ParVar.NRow)
-
-    #   if (ParVar.AutoSatRegion == 1):
-    #       catfil.MakeSatDs9(ParVar) #check function
-
-    #   OldMakeMask(SegFile, SexArSort, KronScale,Ds9SatReg) #remove
-        image.MakeMask(ParVar.SegFile, ParVar.SexArSort, ParVar.KronScale,0,ParVar.Ds9SatReg)  # offset set to 0
-        image.MakeSatBox(ParVar.SegFile, ParVar.Ds9SatReg, ParVar.Total + 1, ParVar.NCol, ParVar.NRow)
-    else:
-        print("Using old mask image {} \n".format(ParVar.SegFile))
 
 
     ########### Sky segmentation annuli Mask  ##########

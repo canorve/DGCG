@@ -210,7 +210,7 @@ def Default():
 
     return True
 
-
+#Deprecated
 def ReadFile(parvar,File):
     "Read DGCG parameters from file"
 

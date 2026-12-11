@@ -10,6 +10,97 @@ import subprocess as sp
 
 from dgcg.lib import check
 
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from astropy import units as u
+from regions import EllipsePixelRegion, PixCoord, PixelRegion, Regions
+
+
+def build_segmentation_mask(parameters):
+    """Build the working FITS segmentation mask for galaxy fitting.
+
+    Parameters
+    ----------
+    parameters : dgcg.lib.core.ParamFile
+        Run parameters containing the image dimensions, area-sorted
+        SExtractor catalog, mask paths, and Kron ellipse settings.
+    """
+    destination = Path(parameters.SegFile)
+    base_path = Path(parameters.MaskImg)
+    has_base = str(base_path).lower() != "none" and base_path.is_file()
+
+    if has_base and destination.resolve() == base_path.resolve():
+        raise ValueError("MaskImg and SegFile must refer to different paths")
+
+    if destination.is_file() and not parameters.Overwrite:
+        print(f"Using existing segmentation mask {destination}")
+        return
+
+    shape = (parameters.NRow, parameters.NCol)
+    segmentation = np.zeros(shape, dtype=np.int64)
+
+    catalog = np.loadtxt(
+        parameters.SexArSort,
+        usecols=(0, 3, 4, 6, 9, 10, 11, 14),
+        ndmin=2,
+    )
+    object_ids, x, y, kron, major, ellipticity, angle, flags = catalog.T
+
+    # Reserve a label that cannot match a SExtractor object number.
+    permanent_label = int(object_ids.max(initial=0)) + 1
+
+    axis_ratio = 1 - ellipticity
+    semimajor = np.maximum(
+        parameters.KronScale * major * kron + parameters.Offset, 1
+    )
+    semiminor = semimajor * axis_ratio
+    area = np.pi * semimajor * semiminor
+
+    # Draw the smallest ellipses last so they keep their labels in overlaps.
+    for index in np.argsort(-area, kind="stable"):
+        if axis_ratio[index] <= 0 or check.CheckFlag(int(flags[index]), 4):
+            continue
+
+        # SExtractor coordinates are one-based. PixCoord is zero-based.
+        ellipse = EllipsePixelRegion(
+            center=PixCoord(x[index] - 1, y[index] - 1),
+            width=2 * semimajor[index],
+            height=2 * semiminor[index],
+            angle=angle[index] * u.deg,
+        )
+        _paint_region(segmentation, ellipse, int(object_ids[index]))
+
+    region_path = Path(parameters.Ds9SatReg)
+    if str(region_path).lower() != "none" and region_path.is_file():
+        for region in Regions.read(region_path, format="ds9"):
+            if not isinstance(region, PixelRegion):
+                raise ValueError(f"{region_path} must use DS9 image coordinates")
+            _paint_region(segmentation, region, permanent_label)
+
+    if has_base:
+        base_mask = fits.getdata(base_path, ext=0)
+        if base_mask.shape != shape:
+            raise ValueError(f"Base mask {base_path} must have shape {shape}")
+        segmentation[base_mask > 0] = permanent_label
+
+    # Replace the working mask only after the new FITS is written completely.
+    with TemporaryDirectory(dir=destination.parent) as temp_dir:
+        temporary_path = Path(temp_dir) / destination.name
+        fits.writeto(temporary_path, segmentation)
+        temporary_path.replace(destination)
+
+
+def _paint_region(segmentation, region, label):
+    """Assign a label to pixels whose centers fall inside a region."""
+    mask = region.to_mask(mode="center")
+    image_slice, mask_slice = mask.get_overlap_slices(segmentation.shape)
+
+    if image_slice is not None:
+        pixels = segmentation[image_slice]
+        pixels[mask.data[mask_slice] > 0] = label
+
+
 
 #Deprecated
 def GetAxis(Image):
