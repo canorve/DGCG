@@ -18,6 +18,17 @@ from regions import EllipsePixelRegion, PixCoord, PixelRegion, Regions
 
 
 def build_segmentation_mask(parameters):
+    """Build the segmentation mask used for galaxy fitting."""
+    _build_mask(parameters, parameters.SegFile, parameters.KronScale)
+
+
+def build_sky_mask(parameters):
+    """Build the segmentation mask used for sky fitting."""
+    _build_mask(parameters, parameters.SkyFile, parameters.SkyScale)
+
+
+
+def _build_mask(parameters, output_path, kron_scale):
     """Build the working FITS segmentation mask for galaxy fitting.
 
     Parameters
@@ -26,7 +37,7 @@ def build_segmentation_mask(parameters):
         Run parameters containing the image dimensions, area-sorted
         SExtractor catalog, mask paths, and Kron ellipse settings.
     """
-    destination = Path(parameters.SegFile)
+    destination = Path(output_path)
     base_path = Path(parameters.MaskImg)
     has_base = str(base_path).lower() != "none" and base_path.is_file()
 
@@ -52,7 +63,7 @@ def build_segmentation_mask(parameters):
 
     axis_ratio = 1 - ellipticity
     semimajor = np.maximum(
-        parameters.KronScale * major * kron + parameters.Offset, 1
+        kron_scale * major * kron + parameters.Offset, 1
     )
     semiminor = semimajor * axis_ratio
     area = np.pi * semimajor * semiminor

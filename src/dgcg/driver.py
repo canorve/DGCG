@@ -87,7 +87,9 @@ def mainDGCG(argv=None):
     image.build_segmentation_mask(ParVar)
 
 
-    #lastmod
+
+    image.build_sky_mask(ParVar)
+
 
 
 
@@ -108,6 +110,12 @@ def mainDGCG(argv=None):
 
     else:
         print("Using old mask image {} \n".format(ParVar.SkyFile))
+
+
+
+
+
+    #lastmod
 
 
     catfil.UpdateSatFlags(ParVar) #check function
