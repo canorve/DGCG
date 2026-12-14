@@ -84,33 +84,12 @@ def mainDGCG(argv=None):
     ParVar.Total = catfil.CatSort(ParVar)
 
 
+    # Update saturation flags before building the masks.
+    catfil.UpdateSatFlags(ParVar)
+
+
     image.build_segmentation_mask(ParVar)
-
-
-
     image.build_sky_mask(ParVar)
-
-
-
-
-    ########### Sky segmentation annuli Mask  ##########
-
-    if ((not(os.path.isfile(ParVar.SkyFile))) or (ParVar.Overwrite == 1)):
-
-        image.MakeImage(ParVar.SkyFile, ParVar.NCol, ParVar.NRow)
-
-    #   if (ParVar.AutoSatRegion == 1):
-    #     catfil.MakeSatDs9(ParVar)
-
-    #   MakeSkyMask(SkyFile, SexArSort, SkyScale, Offset, Ds9SatReg) # Old remove
-
-        image.MakeMask(ParVar.SkyFile, ParVar.SexArSort, ParVar.SkyScale, ParVar.Offset, ParVar.Ds9SatReg)
-        image.MakeSatBox(ParVar.SkyFile, ParVar.Ds9SatReg, ParVar.Total + 1, ParVar.NCol, ParVar.NRow)
-
-
-    else:
-        print("Using old mask image {} \n".format(ParVar.SkyFile))
-
 
 
 
@@ -118,7 +97,6 @@ def mainDGCG(argv=None):
     #lastmod
 
 
-    catfil.UpdateSatFlags(ParVar) #check function
 
     ################ THIS SECTION WAS REMOVED BECAUSE PixFile IS NOT NEEDED ANYMORE ###
     # This section is needed to compute final parameters

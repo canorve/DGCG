@@ -10,7 +10,10 @@ import subprocess as sp
 
 from dgcg.lib import check
 
+from pathlib import Path
 
+from astropy import units as u
+from regions import EllipsePixelRegion, PixCoord, PixelRegion, Regions
 
 
 ###############
@@ -1325,79 +1328,145 @@ def FindNeighbors2(parvar,obj,n):
 
 
 def UpdateSatFlags(parvar):
-    "update flags of saturated regions"
+    """
+    Update saturation flags for objects overlapping DS9 regions.
 
-    regflag = 0
-    checkflag = False
-    flagsat = 4  # flag value when object is saturated (or close to)
-#    maxflag = 128  # max value for flag
+    An object is flagged as saturated if at least one pixel of its
+    ellipse overlaps a saturated region. Existing SExtractor flags
+    are preserved.
 
-#    fileflag = 1
+    Parameters
+    ----------
+    parvar : object
+        DGCG run parameters.
 
-    changeflag = False
+    Returns
+    -------
+    int
+        Number of newly flagged objects.
+    """
 
-    runcmd = "cp {} cattemp".format(parvar.SexSort)
-    errcp = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-                   stderr=sp.PIPE, universal_newlines=True)
-#        CheckError(errcp)
+    region_path = Path(parvar.Ds9SatReg)
 
-    print("updating flags for saturaded ds9 box regions \n")
+    if str(region_path).lower() == "none":
+        return 0
 
-    Num, RA, Dec, XPos, YPos, Mag, Kron, FluxRad, IsoArea, AIm, E, Theta, Background, Class, Flag, XMin, XMax, YMin, YMax, XSMin, XSMax, YSMin, YSMax = np.genfromtxt(
-        "cattemp", delimiter="", unpack=True)  # sorted
+    if not region_path.is_file():
+        raise FileNotFoundError(f"Region file not found: {region_path}")
 
-    Num = Num.astype(int)
-    Flag = Flag.astype(int)
+    print("Updating saturation flags from DS9 regions")
 
-    Angle = Theta - 90
-    AR = 1 - E
-#    RSky = parvar.SkyScale * AIm * Kron + parvar.Offset + parvar.SkyWidth
-#    RKron = parvar.KronScale * AIm * Kron
-    RSky =  AIm * Kron + parvar.Offset + parvar.SkyWidth
-    RKron =  AIm * Kron
+    shape = (parvar.NRow, parvar.NCol)
 
+    # Build a boolean mask containing saturated regions.
+    saturated = np.zeros(shape, dtype=bool)
 
-    Sky = Background
+    for region in Regions.read(region_path, format="ds9"):
 
-    masky = RSky <= 0
-    if masky.any():
-        RSky[masky] = 1
+        if not isinstance(region, PixelRegion):
+            raise ValueError(
+                f"{region_path} must use DS9 image coordinates"
+            )
 
-    maskron = RKron <= 0
-    if maskron.any():
-        RKron[maskron] = 1
+        mask = region.to_mask(mode="center")
+        image_slice, mask_slice = mask.get_overlap_slices(shape)
 
-    for idx, item in enumerate(Num):
+        if image_slice is not None:
+            saturated[image_slice] |= mask.data[mask_slice] > 0
 
-#        regflag = check.CheckSatReg(XPos[idx], YPos[idx], parvar.Ds9SatReg, RKron[idx], Theta[idx], E[idx])
-        regflag = check.CheckSatReg2(XPos[idx], YPos[idx],parvar.Ds9SatReg)
+    # Read the area-sorted catalog.
+    catalog = np.loadtxt(
+        parvar.SexArSort,
+        usecols=(0, 3, 4, 6, 9, 10, 11, 14),
+        ndmin=2,
+    )
 
-        # check if object doesn't has saturated regions
-        checkflag = check.CheckFlag(Flag[idx], flagsat)
+    object_ids, x, y, kron, major, ellipticity, angle, flags = catalog.T
 
-        if(checkflag == False and regflag == True):
+    # Use the same geometry as the segmentation mask.
+    axis_ratio = 1 - ellipticity
 
-            Flag[idx] += flagsat
-            changeflag = True
+    #a little to big for rejection:
+    #semimajor = np.maximum(
+    #    parvar.KronScale * major * kron + parvar.Offset, 1
+    #)
 
-    os.remove("cattemp")
-
-# writing new catalog if some flag had changed
-
-    if (changeflag == True):
-
-        f_out = open(parvar.SexSort, "w")
-
-        for idx, item in enumerate(Num):
-
-            line = "{0} {1} {2} {3} {4} {5} {6} {7} {8} {9} {10} {11} {12} {13} {14} {15} {16} {17} {18} {19} {20} {21} {22} \n".format(Num[idx], RA[idx], Dec[idx], XPos[idx], YPos[idx], Mag[idx], Kron[
-                idx], FluxRad[idx], IsoArea[idx], AIm[idx], E[idx], Theta[idx], Background[idx], Class[idx], Flag[idx], XMin[idx], XMax[idx], YMin[idx], YMax[idx], XSMin[idx], XSMax[idx], YSMin[idx], YSMax[idx])
-            f_out.write(line)
+    #best: 
+    semimajor = np.maximum(major * kron, 1)
 
 
-        f_out.close()
+    semiminor = semimajor * axis_ratio
 
-    return True
+    saturated_ids = set()
+
+    for index in range(len(object_ids)):
+
+        # Skip invalid ellipses and previously saturated objects.
+        if axis_ratio[index] <= 0 or int(flags[index]) & 4:
+            continue
+
+        ellipse = EllipsePixelRegion(
+            center=PixCoord(x[index] - 1, y[index] - 1),
+            width=2 * semimajor[index],
+            height=2 * semiminor[index],
+            angle=angle[index] * u.deg,
+        )
+
+        mask = ellipse.to_mask(mode="center")
+        image_slice, mask_slice = mask.get_overlap_slices(shape)
+
+        if image_slice is None:
+            continue
+
+        # Check whether at least one pixel overlaps.
+        overlap = saturated[image_slice] & (
+            mask.data[mask_slice] > 0
+        )
+
+        if np.any(overlap):
+            saturated_ids.add(int(object_ids[index]))
+
+    # Update both catalogs while preserving their sorting order.
+    if saturated_ids:
+        _update_catalog_flags(parvar.SexSort, saturated_ids)
+        _update_catalog_flags(parvar.SexArSort, saturated_ids)
+
+    print(f"Newly flagged objects: {len(saturated_ids)}")
+
+    return len(saturated_ids)
+
+
+def _update_catalog_flags(catalog_path, saturated_ids):
+    """
+    Set saturation bit 4 for selected catalog objects.
+
+    Parameters
+    ----------
+    catalog_path : str or Path
+        Path to the sorted SExtractor catalog.
+    saturated_ids : set of int
+        SExtractor object numbers to flag as saturated.
+    """
+
+    path = Path(catalog_path)
+    lines = path.read_text().splitlines(keepends=True)
+
+    for index, line in enumerate(lines):
+
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+
+        columns = line.split()
+
+        object_id = int(float(columns[0]))
+
+        if object_id in saturated_ids:
+            columns[14] = str(int(float(columns[14])) | 4)
+            lines[index] = " ".join(columns) + "\n"
+
+    temporary_path = path.with_suffix(path.suffix + ".tmp")
+    temporary_path.write_text("".join(lines))
+    temporary_path.replace(path)
 
 
 

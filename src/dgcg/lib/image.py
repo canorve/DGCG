@@ -68,9 +68,24 @@ def _build_mask(parameters, output_path, kron_scale):
     semiminor = semimajor * axis_ratio
     area = np.pi * semimajor * semiminor
 
-    # Draw the smallest ellipses last so they keep their labels in overlaps.
-    for index in np.argsort(-area, kind="stable"):
-        if axis_ratio[index] <= 0 or check.CheckFlag(int(flags[index]), 4):
+
+    # Load the original mask before drawing catalog objects.
+    if has_base:
+        base_mask = fits.getdata(base_path, ext=0)
+
+        if base_mask.shape != shape:
+            raise ValueError(f"Base mask {base_path} must have shape {shape}")
+
+        segmentation[base_mask > 0] = permanent_label
+
+    # Identify objects with the saturation bit set.
+    saturated = (flags.astype(np.int64) & 4) != 0
+
+    # Draw normal objects from largest to smallest.
+    # Draw saturated objects last to preserve their masks.
+    for index in np.lexsort((-area, saturated)):
+
+        if axis_ratio[index] <= 0:
             continue
 
         # SExtractor coordinates are one-based. PixCoord is zero-based.
@@ -80,20 +95,24 @@ def _build_mask(parameters, output_path, kron_scale):
             height=2 * semiminor[index],
             angle=angle[index] * u.deg,
         )
-        _paint_region(segmentation, ellipse, int(object_ids[index]))
 
+        label = permanent_label if saturated[index] else int(object_ids[index])
+
+        _paint_region(segmentation, ellipse, label)
+
+    # Apply saturated DS9 regions with the highest priority.
     region_path = Path(parameters.Ds9SatReg)
+
     if str(region_path).lower() != "none" and region_path.is_file():
         for region in Regions.read(region_path, format="ds9"):
+
             if not isinstance(region, PixelRegion):
-                raise ValueError(f"{region_path} must use DS9 image coordinates")
+                raise ValueError(
+                    f"{region_path} must use DS9 image coordinates"
+                )
+
             _paint_region(segmentation, region, permanent_label)
 
-    if has_base:
-        base_mask = fits.getdata(base_path, ext=0)
-        if base_mask.shape != shape:
-            raise ValueError(f"Base mask {base_path} must have shape {shape}")
-        segmentation[base_mask > 0] = permanent_label
 
     # Replace the working mask only after the new FITS is written completely.
     with TemporaryDirectory(dir=destination.parent) as temp_dir:
@@ -290,7 +309,7 @@ def SplitImage(parvar):
     return True
 
 
-
+#Deprecated
 def MakeImage(newfits, sizex, sizey):
     "create a new blank Image"
 # k Check
@@ -367,7 +386,7 @@ def OldMakeMask(maskimage, catfile, scale, regfile):
 
     return True
 
-
+#Deprecated
 def MakeMask(maskimage, catfile, scale, offset, regfile):
     "Create a mask image using ellipses for every Object of catfile. Now includes offset"
 # k Check
@@ -489,6 +508,7 @@ def MakeKron(imagemat, idn, x, y, R, theta, ell, xmin, xmax, ymin, ymax):
     return imagemat
 
 
+#Deprecated
 def MakeSatBox(maskimage, region, val, ncol, nrow):
     "Create a mask for saturated regions"
     "Regions must be in DS9 box regions format"
