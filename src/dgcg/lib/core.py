@@ -87,8 +87,9 @@ class ParamFile:
         self.TempDir = "tempfits"
         self.PixDir = "objpixels"
         self.MaskPixDir = "maskobjpixels"
-        self.MaskDir = "Masks"
+        #self.MaskDir = "Masks"
         self.SkyDir = "Sky"
+        self.SkyFit = True 
         self.OutputDir = "Outputs"
         self.InputDir = "Inputs"
         self.OffsetPos = "offsets"  # offset position file
@@ -96,7 +97,7 @@ class ParamFile:
         self.Fitted = "dgcg.fitted"
         self.SkyCrashes = "sky.crashes"
         self.SkyFitted = "sky.fitted"
-        self.RunDir = "RunGALFIT"
+        #self.RunDir = "RunGALFIT"
         self.ReRunDir = "ReRunGALFIT"
 
 

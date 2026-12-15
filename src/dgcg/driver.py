@@ -2,7 +2,7 @@
 
 
 import numpy as np
-import os
+#import os
 import subprocess as sp
 import os.path
 from timeit import default_timer as timer
@@ -92,55 +92,18 @@ def mainDGCG(argv=None):
     image.build_sky_mask(ParVar)
 
 
+    # Create the parent directory for galaxy fitting.
+    Path(ParVar.OutputDir).mkdir(parents=True, exist_ok=True)
+
+    # Create the parent directory for optional sky fitting.
+    if ParVar.SkyFit:
+        Path(ParVar.SkyDir).mkdir(parents=True, exist_ok=True)
+
 
 
     #lastmod
 
 
-
-    ################ THIS SECTION WAS REMOVED BECAUSE PixFile IS NOT NEEDED ANYMORE ###
-    # This section is needed to compute final parameters
-    # check how this will be affected at the end
-
-    #    if ((not(os.path.isfile(PixFile))) or (Overwrite == 1)):
-
-    #        MakeImage(PixFile, NCol, NRow)
-
-    #        if (AutoSatRegion == 1):
-    #            MakeSatDs9(SexCat, SatRegionScale, NCol, NRow, Ds9SatReg)
-
-    #       OldMakeMask(PixFile, SexArSort, 1,Ds9SatReg)  # 1 Kron radius
-    #        MakeMask(PixFile, SexArSort, 1,0,Ds9SatReg)  # 1 Kron radius
-    #        MakeSatBox(PixFile, Ds9SatReg, Total + 1, NCol, NRow)
-    #    else:
-    #        print("Using old mask image {} \n".format(PixFile))
-
-    ###################
-
-
-    ### creating directories...
-    #create directories
-
-    #check move to a functions
-
-    # move the instruction below to a function
-    #    if not os.path.exists(ParVar.InputDir):
-    #        os.makedirs(ParVar.InputDir)
-
-    # check change options of sp.run to os.function
-    # check create individual folders for every object #later not here
-
-    if not os.path.exists(ParVar.MaskDir):
-        os.makedirs(ParVar.MaskDir)
-
-    if not os.path.exists(ParVar.OutputDir):
-        os.makedirs(ParVar.OutputDir)
-
-    if not os.path.exists(ParVar.SkyDir):
-        os.makedirs(ParVar.SkyDir)
-
-    if not os.path.exists(ParVar.RunDir):
-        os.makedirs(ParVar.RunDir)
 
 
     #    if not os.path.exists(ParVar.PixDir):
@@ -148,6 +111,9 @@ def mainDGCG(argv=None):
 
     #    if not os.path.exists(ParVar.MaskPixDir):
     #        os.makedirs(ParVar.MaskPixDir)
+
+
+
 
 
     #divide into chunks the big (original) image
