@@ -10,6 +10,7 @@ import argparse
 from configparser import Error as ConfigError
 from pathlib import Path
 from astropy import fits
+import shutil
 
 from dgcg.lib import core 
 from dgcg.lib import image
@@ -894,9 +895,9 @@ def cleanFiles(ParVar: core.ParamFile):
             ParVar.SkyDir,
             ParVar.OutputDir,
             ParVar.TempDir,
-            ParVar.RunDir,
+            #ParVar.RunDir,
             ParVar.ReRunDir,
-            ParVar.MaskDir,
+            #ParVar.MaskDir,
         ):
             path = Path(directory)
             if path.is_dir() and not path.is_symlink():
