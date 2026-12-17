@@ -60,7 +60,6 @@ def read_config(confile):
         ("general", "MagZpt", "Selection"),
         ("general", "PlateScale", "Selection"),
         ("Selection", "KronScale", "GalfitSetup"),
-        ("Selection", "Split", "Misc"),
     ):
         if not config.has_option(section, option) and config.has_option(legacy_section, option):
             if not config.has_section(section):
@@ -88,10 +87,16 @@ def read_config(confile):
         print(f"Invalid GalClas: {error}. Defaulting to 0.6.")
         galclas = 0.6
 
-    split = config.getint("Selection", "Split", fallback=5)
+
     jobs = config.getint("Misc", "jobs", fallback=4)
-    if split < 1 or jobs < 1:
-        raise ValueError("Split and jobs must be positive integers")
+
+    if jobs < 1:
+        raise ValueError("jobs must be a positive integer")
+
+
+
+
+
 
     nser = _read_range(
         config.get("Selection", "NSer", fallback="1.5, 2.5"),
@@ -132,7 +137,6 @@ def read_config(confile):
         "bt": bt,
         "barsreg": config.get("Selection", "BarsReg", fallback="bars.reg"),
         "morphclass": config.get("Selection", "MorphClass", fallback="morph.cat"),
-        "split": split,
         "colpar": config.get("Selection", "ColPar", fallback="selcol.param"),
         "erase": config.getboolean("Misc", "Erase", fallback=True),
         "overwrite": config.getboolean("Misc", "Overwrite", fallback=True),

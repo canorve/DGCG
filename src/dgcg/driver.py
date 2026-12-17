@@ -107,47 +107,10 @@ def mainDGCG(argv=None):
 
 
 
-    #    if not os.path.exists(ParVar.PixDir):
-    #        os.makedirs(ParVar.PixDir)
-
-    #    if not os.path.exists(ParVar.MaskPixDir):
-    #        os.makedirs(ParVar.MaskPixDir)
-
-
-
-
-
-    #divide into chunks the big (original) image
-    XChunk = int(ParVar.NCol / ParVar.Split)
-    YChunk = int(ParVar.NRow / ParVar.Split)
-
-
-    # REMOVED NOT NEEDED ANYMORE
-    # mask pixels
-
-    #    print ("Getting pixels from every object to remove masks \n")
-    #    GetPixels(SegFile,SexSort,KronScale,PixPrefix,XChunk,YChunk,Buffer)
-
-    #    errpix = system("mv PixPrefix* MaskPixDir/\. ")
-    #    CheckError(errpix)
-
-    # object pixels
-
-    #    print ("Getting pixels from every object to compute final parameters \n")
-    #    GetPixels(PixFile,SexSort,1,PixPrefix,XChunk,YChunk,Buffer)
-
-    #    errpix = system("mv PixPrefix* PixDir/\. ")
-    #    CheckError(errpix)
-    ####################################################
-
-
     print("Creating Ds9 Box region of all objects \n")
     catfil.BoxDs9(ParVar) #check function is this necessary? yes
 
 
-    # splitting image files
-    print("Splitting images \n")
-    image.SplitImage(ParVar)
 
     #    f = open("psf.temp", "w")
     #    optarg = "{}/PSF*.fits".format(PsfDir)
@@ -855,7 +818,6 @@ def load_run_parameters(config_file):
     parameters.Nice = values["nice"]
     parameters.SatRegionScale = values["satregionscale"]
     parameters.Erase = values["erase"]
-    parameters.Split = values["split"]
     parameters.ColPar = values["colpar"]
     parameters.Overwrite = values["overwrite"]
 

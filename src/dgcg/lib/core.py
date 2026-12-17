@@ -51,7 +51,6 @@ class ParamFile:
         self.Bymin = 0
         self.Bxmax = 2000
         self.Bymax = 2000
-        self.Split = 5
 #        self.AutoSatRegion = 0
         self.SatRegionScale = 2
         self.Ds9SatReg = "sat.reg"
