@@ -102,14 +102,20 @@ def mainDGCG(argv=None):
 
 
 
-    #lastmod
-
 
 
 
     print("Creating Ds9 Box region of all objects \n")
-    catfil.BoxDs9(ParVar) #check function is this necessary? yes
 
+    print("Creating DS9 regions for galaxy fitting")
+    fit_bounds = catfil.BoxDs9(ParVar)
+
+
+
+    #lastmod
+
+
+    #lastmod
 
 
     #    f = open("psf.temp", "w")

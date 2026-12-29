@@ -1165,53 +1165,124 @@ def MakeSatDs9(parvar):
     return True
 
 
+def fitting_bounds(parvar, x, y, major, kron, ellipticity, angle):
+    """
+    Calculate the GALFIT fitting region for an individual object.
+
+    Parameters
+    ----------
+    parvar : object
+        DGCG run parameters.
+    x, y : float
+        Object coordinates in the original image.
+    major : float
+        SExtractor A_IMAGE in pixels.
+    kron : float
+        SExtractor KRON_RADIUS.
+    ellipticity : float
+        Object ellipticity.
+    angle : float
+        SExtractor position angle in degrees.
+
+    Returns
+    -------
+    xmin, xmax, ymin, ymax : int
+        Inclusive fitting boundaries in one-based FITS coordinates.
+    """
+
+    # Calculate the scaled Kron ellipse.
+    a = max(parvar.KronScale * major * kron + parvar.Offset, 1.0)
+    b = a * (1 - ellipticity)
+
+    theta = np.deg2rad(angle)
+    c = np.cos(theta)
+    s = np.sin(theta)
+
+    # Calculate the projected semidimensions of the rotated ellipse.
+    xradius = np.hypot(a * c, b * s)
+    yradius = np.hypot(a * s, b * c)
+
+    def limits(center, radius, size):
+        """Calculate inclusive pixel boundaries along one axis."""
+
+        length = max(30, int(np.ceil(2 * radius * parvar.FitBox)))
+
+        start = int(np.floor(center - (length - 1) / 2 + 0.5))
+        end = start + length - 1
+
+        return max(1, start), min(size, end)
+
+    xmin, xmax = limits(x, xradius, parvar.NCol)
+    ymin, ymax = limits(y, yradius, parvar.NRow)
+
+    return xmin, xmax, ymin, ymax
+
 def BoxDs9(parvar):
-    "Creates a file containing the size for every object in region ds9 file"
-# k Check
+    """
+    Create DS9 regions corresponding to GALFIT fitting boundaries.
 
-    checkflag = False
-    flagsat = 4  # flag value when object is saturated (or close to)
-#    maxflag = 128  # max value for flag
+    Parameters
+    ----------
+    parvar : object
+        DGCG run parameters.
 
-    n, alpha, delta, xx, yy, mg, kr, fluxrad, ia, ai, e, theta, bkgd, idx, flg, xlo, xhi, ylo, yhi, xslo, xshi, yslo, yshi = np.genfromtxt(
-        parvar.SexSort, delimiter="", unpack=True)
+    Returns
+    -------
+    dict
+        Fitting boundaries indexed by SExtractor object number.
+    """
 
-    n = n.astype(int)
-    flg = flg.astype(int)
+    catalog = np.loadtxt(
+        parvar.SexSort,
+        usecols=(0, 3, 4, 6, 9, 10, 11, 14),
+        ndmin=2,
+    )
 
-    f1_out = open(parvar.BoxOut, "w")
-    f2_out = open(parvar.BoxSkyOut, "w")
+    boxes = {}
 
-    xsize = xhi - xlo
-    ysize = yhi - ylo
+    with open(parvar.BoxOut, "w") as out:
 
-    xssize = xshi - xslo
-    yssize = yshi - yslo
+        out.write("# Region file format: DS9 version 4.1\n")
+        out.write("image\n")
 
-    for idx, val in enumerate(n):
+        for number, x, y, kron, major, e, angle, flags in catalog:
 
-        # check if object doesn't has saturated regions
-        checkflag = check.CheckFlag(flg[idx], flagsat)
+            # Exclude saturated objects and invalid ellipses.
+            if int(flags) & 4 or not 0 <= e < 1:
+                continue
 
-        if (checkflag == False):
+            bounds = fitting_bounds(
+                parvar, x, y, major, kron, e, angle
+            )
 
-            line1 = "box({},{},{},{},0) \n".format(
-                xx[idx] + 1, yy[idx] + 1, xsize[idx] + 1, ysize[idx] + 1)
-            line2 = "point({},{}) \n".format(xx[idx] + 1, yy[idx] + 1)
+            xmin, xmax, ymin, ymax = bounds
 
-            line3 = "box({},{},{},{},0) \n".format(
-                xx[idx] + 1, yy[idx] + 1, xssize[idx] + 1, yssize[idx] + 1)
-            line4 = "point({},{}) \n".format(xx[idx] + 1, yy[idx] + 1)
+            if xmin > xmax or ymin > ymax:
+                continue
 
-            f1_out.write(line1)
-            f1_out.write(line2)
-            f2_out.write(line3)
-            f2_out.write(line4)
+            # Store boundaries for subsequent FITS cutouts.
+            obj_id = int(number)
+            boxes[obj_id] = bounds
 
-    f1_out.close()
-    f2_out.close()
+            # Calculate the actual center of the fitting region.
+            xc = (xmin + xmax) / 2
+            yc = (ymin + ymax) / 2
 
-    return True
+            width = xmax - xmin + 1
+            height = ymax - ymin + 1
+
+            # Write the fitting box and object identification.
+            out.write(
+                f"box({xc},{yc},{width},{height},0) "
+                f"# text={{{obj_id}}}\n"
+            )
+
+            # Mark the original SExtractor position.
+            out.write(f"point({x},{y}) # point=cross\n")
+
+    return boxes
+
+
 
 
 def FindNeighbors():  # modificar para adaptarla al codigo DGCG

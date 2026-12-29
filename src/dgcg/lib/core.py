@@ -62,7 +62,6 @@ class ParamFile:
         self.Ds9OutNum = 40
         self.Ds9FitReg = "fit.reg"
         self.BoxOut = "box.reg"
-        self.BoxSkyOut = "boxsky.reg"
         self.SexSort = "sexsort.cat"
         self.SexArSort = "sexarsort.cat"
         self.Erase = False
