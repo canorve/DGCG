@@ -100,8 +100,6 @@ def PrintVar(parvar,FileHandle):
     line = "Bymax = {} \n".format(parvar.Bymax)
     FileHandle.write(line)
 
-    line = "Split = {} \n".format(parvar.Split)
-    FileHandle.write(line)
 
 #    line = "AutoSatRegion = {} \n".format(parvar.AutoSatRegion)
 #    FileHandle.write(line)
@@ -134,9 +132,6 @@ def PrintVar(parvar,FileHandle):
     FileHandle.write(line)
 
     line = "BoxOut = {} \n".format(parvar.BoxOut)
-    FileHandle.write(line)
-
-    line = "BoxSkyOut = {} \n".format(parvar.BoxSkyOut)
     FileHandle.write(line)
 
     line = "SexSort = {} \n".format(parvar.SexSort)
