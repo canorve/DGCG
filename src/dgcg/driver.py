@@ -112,19 +112,15 @@ def mainDGCG(argv=None):
 
 
 
-    #lastmod
-
 
     #lastmod
 
 
-    #    f = open("psf.temp", "w")
-    #    optarg = "{}/PSF*.fits".format(PsfDir)
-    #    errpsf = sp.call(["ls", optarg], stdout=f)
+    # Load available PSFs and their image coordinates.
+    ParVar.PsfCatalog = core.load_psf_catalog(ParVar.PsfDir)
 
-    runcmd = "ls {}/PSF*.fits > psf.temp".format(ParVar.PsfDir)
-    errpsf = sp.run([runcmd], shell=True, stdout=sp.PIPE,
-               stderr=sp.PIPE, universal_newlines=True)
+    #lastmod
+
 
 
     #    f.close()
@@ -601,8 +597,6 @@ def mainDGCG(argv=None):
         # stderr=sp.PIPE, universal_newlines=True)
         # CheckError(errm)
 
-        os.remove("psf.temp")
-
         os.remove("inforegion")
 
         os.remove("ListObjs")
@@ -849,7 +843,6 @@ def cleanFiles(ParVar: core.ParamFile):
         Path("fits.log").unlink(missing_ok=True)
         Path("fitlog.dgcg").unlink(missing_ok=True)
         Path("objflags").unlink(missing_ok=True)
-        Path("psf.temp").unlink(missing_ok=True)
         Path(ParVar.OffsetPos).unlink(missing_ok=True)
         Path(ParVar.SexSort).unlink(missing_ok=True)
         Path(ParVar.SkyCrashes).unlink(missing_ok=True)

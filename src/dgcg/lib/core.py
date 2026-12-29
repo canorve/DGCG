@@ -7,7 +7,8 @@ import sys
 import scipy
 import scipy.special
 import subprocess as sp
-
+from pathlib import Path
+import re
 
 from dgcg.lib import image
 from dgcg.lib import check
@@ -73,6 +74,7 @@ class ParamFile:
         self.SimulFit = True
         self.ErrPer = 0.3
 
+        self.PsfCatalog = []
 # other variables
 
         self.Rdnoise = 5.2
@@ -912,9 +914,16 @@ def MakeObjFile(parvar,obj,nobj,flog,fout2):
     line = "{}/{}".format(parvar.TempDir, imgname)
     (ncol, nrow) = image.GetAxis(line)
 
-#   Figure out which PSF is closest to object center
+    #   Figure out which PSF is closest to object center
 
-    psfname = PSFDist(obj.XPos[nobj], obj.YPos[nobj])
+
+
+    psfname = PSFDist(
+        obj.XPos[nobj],
+        obj.YPos[nobj],
+        parvar.PsfCatalog,
+    )
+
 
 
 #   Construct postage stamp name
@@ -1032,40 +1041,34 @@ def MakeObjFile(parvar,obj,nobj,flog,fout2):
     return parfile
 
 
-def PSFDist(xg, yg):
-    "computes the nearest PSF to the object"
+def PSFDist(xg, yg, psf_catalog):
+    """
+    Select the nearest PSF to a galaxy.
 
-# computes the nearest PSF to the object
-# Choose the appropriate convolution PSF.  Given a list of PSF names with
-# names PSF-x-y.fits, located at position (x, y), figure out for a galaxy
-# at position xgal, ygal, which PSF is the closest to this object.
+    Parameters
+    ----------
+    xg, yg : float
+        Galaxy coordinates in the original image.
+    psf_catalog : list of tuple
+        PSF coordinates and file paths.
 
+    Returns
+    -------
+    str
+        Absolute path to the nearest PSF image.
+    """
 
-#    psfs = np.genfromtxt("psf.temp", delimiter="", dtype= np.dtype((str, 23)) , unpack=True)
-    psfs = np.genfromtxt("psf.temp", delimiter="", dtype= np.dtype(str) , unpack=True)
+    # A single PSF is used for all galaxies.
+    if len(psf_catalog) == 1:
+        return psf_catalog[0][2]
 
+    nearest = min(
+        psf_catalog,
+        key=lambda psf: (psf[0] - xg)**2 + (psf[1] - yg)**2,
+    )
 
+    return nearest[2]
 
-    neardist = 1.e6
-
-    for idx, item in enumerate(psfs):
-
-
-        (dum, xp, yp) = psfs[idx].split("-")
-        (yp,trash) = yp.split(".fits")
-
-        xp=float(xp)
-        yp=float(yp)
-
-        dist = np.sqrt((xp - xg)**2 + (yp - yg)**2)
-
-        if (dist < neardist):
-
-            neardist = dist
-            usepsf = psfs[idx]
-
-
-    return (usepsf)
 
 
 
@@ -1985,6 +1988,71 @@ def SearchObj(idx):
 
     FITLOG.close()
     return flag
+
+def load_psf_catalog(psf_dir):
+    """
+    Load available PSFs and their image coordinates.
+
+    Expected filename format is PSF-X-Y.fits.
+    PSF.fits is used as a fallback when no spatially
+    distributed PSFs are available.
+
+    Parameters
+    ----------
+    psf_dir : str or Path
+        Directory containing the PSF images.
+
+    Returns
+    -------
+    list of tuple
+        PSF coordinates and absolute file paths.
+
+    Raises
+    ------
+    FileNotFoundError
+        If no valid PSF images are found.
+    """
+
+    directory = Path(psf_dir).resolve()
+
+    if not directory.is_dir():
+        raise FileNotFoundError(f"PSF directory not found: {directory}")
+
+    pattern = re.compile(
+        r"PSF-(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\.fits",
+        re.IGNORECASE,
+    )
+
+    catalog = []
+
+    for path in sorted(directory.iterdir()):
+
+        if not path.is_file():
+            continue
+
+        match = pattern.fullmatch(path.name)
+
+        if match:
+            x = float(match.group(1))
+            y = float(match.group(2))
+
+            catalog.append((x, y, str(path)))
+
+    # Use a single PSF when spatial PSFs are unavailable.
+    if not catalog:
+
+        default_psf = directory / "PSF.fits"
+
+        if default_psf.is_file():
+            catalog.append((None, None, str(default_psf)))
+        else:
+            raise FileNotFoundError(
+                f"No valid PSF images found in {directory}"
+            )
+
+    return catalog
+
+
 
 
 #############################################################################
