@@ -145,16 +145,6 @@ def mainDGCG(argv=None):
 
 
 
-    #    OffsetFile = "OffsetPos"
-
-    fobjs = open(ParVar.ListObjs, "w")
-
-    fout2 = open(ParVar.OffsetPos, "w")
-
-    fout3 = open(ParVar.Crashes, "w")
-    fout4 = open(ParVar.Fitted, "w")
-
-
     #    fskycrash = open(dgcg.SkyCrashes, "w")
     #    fskyfit = open(ParVar.SkyFitted, "w")
 
@@ -600,16 +590,11 @@ def mainDGCG(argv=None):
 
         os.remove("inforegion")
 
-        os.remove("ListObjs")
 
         os.remove("objflags")
 
-        os.remove(ParVar.OffsetPos)
-
         os.remove(ParVar.SkyCrashes)
 
-        os.remove(ParVar.Crashes)
-        os.remove(ParVar.Fitted)
 
         #check if the folders below already exits after refactorization
 
@@ -847,7 +832,6 @@ def cleanFiles(ParVar: core.ParamFile):
         Path("fits.log").unlink(missing_ok=True)
         Path("fitlog.dgcg").unlink(missing_ok=True)
         Path("objflags").unlink(missing_ok=True)
-        Path(ParVar.OffsetPos).unlink(missing_ok=True)
         Path(ParVar.SexSort).unlink(missing_ok=True)
         Path(ParVar.SkyCrashes).unlink(missing_ok=True)
         Path(ParVar.ListObjs).unlink(missing_ok=True)

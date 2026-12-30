@@ -92,7 +92,6 @@ class ParamFile:
         self.SkyFit = True 
         self.OutputDir = "Outputs"
         self.InputDir = "Inputs"
-        self.OffsetPos = "offsets"  # offset position file
         self.Crashes = "dgcg.crashes"
         self.Fitted = "dgcg.fitted"
         self.SkyCrashes = "sky.crashes"
