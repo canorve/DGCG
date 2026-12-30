@@ -44,6 +44,18 @@ def mainDGCG(argv=None):
 
     start_time = timer()
 
+    print("=" * 65)
+    print(" DGCG — Driver for GALFIT on Cluster Galaxies")
+    print(" Automated galaxy surface brightness decomposition")
+    print(" Author: Christopher Añorve")
+    print("=" * 65)
+    print()
+
+
+
+
+
+
 
     parser = argparse.ArgumentParser(
         description="DGCG: Driver for GALFIT on Cluster Galaxies",
@@ -105,38 +117,21 @@ def mainDGCG(argv=None):
 
 
 
-    print("Creating Ds9 Box region of all objects \n")
-
     print("Creating DS9 regions for galaxy fitting")
     fit_bounds = catfil.BoxDs9(ParVar)
 
 
 
 
-    #lastmod
-
-
     # Load available PSFs and their image coordinates.
     ParVar.PsfCatalog = core.load_psf_catalog(ParVar.PsfDir)
 
+
+
+
     #lastmod
 
 
-
-    #    f.close()
-    # CheckError(errpsf)
-
-
-
-    print("====================== DGCG In a NutShell =========================== \n")
-    print(" This script takes the CluSex (or Sextractor) output, and formats it for GALFIT.  \n")
-    print(" DGCG: Driver for GALFIT on Cluster Galaxies                          \n")
-    print(" Created by Christopher Añorve                         	             \n")
-    print("===================================================================== \n")
-
-
-    #lastmod
-    #check if the files below are necessary
 
     flog = open(ParVar.LogFile, "w") #check what is going to be printed in logfile
 
