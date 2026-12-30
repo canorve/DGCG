@@ -13,223 +13,28 @@ from dgcg.lib import core
 from dgcg.lib import mgetools
 
 
-
-def PrintVar(parvar,FileHandle):
-    "Print DGCG user parameters in log file"
-
-# parameters file
-
-    line = "Img = {} \n".format(parvar.Img)
-    FileHandle.write(line)
-
-    line = "SexCat = {} \n".format(parvar.SexCat)
-    FileHandle.write(line)
-
-    line = "SigImg = {} \n".format(parvar.SigImg)
-    FileHandle.write(line)
-
-    line = "PsfDir = {} \n".format(parvar.PsfDir)
-    FileHandle.write(line)
-
-    line = "MagZpt = {} \n".format(parvar.MagZpt)
-    FileHandle.write(line)
-
-    line = "PlateScale = {} \n".format(parvar.PlateScale)
-    FileHandle.write(line)
-
-    line = "FitFunc = {} \n".format(parvar.FitFunc)
-    FileHandle.write(line)
-
-#    line = "GalBot = {} \n".format(parvar.GalBot)
-#    FileHandle.write(line)
-
-    line = "GalClas = {} \n".format(parvar.GalClas)
-    FileHandle.write(line)
-
-    line = "ConvBox = {} \n".format(parvar.ConvBox)
-    FileHandle.write(line)
-
-    line = "FitBox = {} \n".format(parvar.FitBox)
-    FileHandle.write(line)
-
-    line = "MagDiff = {} \n".format(parvar.MagDiff)
-    FileHandle.write(line)
-
-    line = "KronScale = {} \n".format(parvar.KronScale)
-    FileHandle.write(line)
-
-    line = "SkyScale = {} \n".format(parvar.SkyScale)
-    FileHandle.write(line)
-
-    line = "Offset = {} \n".format(parvar.Offset)
-    FileHandle.write(line)
-
-    line = "SkyAnnuli = {} \n".format(parvar.SkyWidth)
-    FileHandle.write(line)
-
-    line = "NSer = {} \n".format(parvar.NSer)
-    FileHandle.write(line)
-
-    line = "MaxFit = {} \n".format(parvar.MaxFit)
-    FileHandle.write(line)
-
-#    line = "MagMin = {} \n".format(parvar.MagMin)
-#    FileHandle.write(line)
-
-    line = "MagMax = {} \n".format(parvar.MagMax)
-    FileHandle.write(line)
-
-    line = "FlagSex = {} \n".format(parvar.FlagSex)
-    FileHandle.write(line)
-
-    line = "ConsFile = {} \n".format(parvar.ConsFile)
-    FileHandle.write(line)
-
-    line = "Region = {} \n".format(parvar.Region)
-    FileHandle.write(line)
-
-    line = "Bxmin = {} ".format(parvar.Bxmin)
-    FileHandle.write(line)
-
-    line = "Bymin = {} ".format(parvar.Bymin)
-    FileHandle.write(line)
-
-    line = "Bxmax = {} ".format(parvar.Bxmax)
-    FileHandle.write(line)
-
-    line = "Bymax = {} \n".format(parvar.Bymax)
-    FileHandle.write(line)
-
-
-#    line = "AutoSatRegion = {} \n".format(parvar.AutoSatRegion)
-#    FileHandle.write(line)
-
-    line = "SatRegionScale = {} \n".format(parvar.SatRegionScale)
-    FileHandle.write(line)
-
-    line = "Ds9SatReg = {} \n".format(parvar.Ds9SatReg)
-    FileHandle.write(line)
-
-    line = "FileOut = {} \n".format(parvar.FileOut)
-    FileHandle.write(line)
-
-    line = "SegFile = {} \n".format(parvar.SegFile)
-    FileHandle.write(line)
-
-    line = "SkyFile = {} \n".format(parvar.SkyFile)
-    FileHandle.write(line)
-
-    line = "PixPrefix = {} \n".format(parvar.PixPrefix)
-    FileHandle.write(line)
-
-    line = "Ds9OutName = {} \n".format(parvar.Ds9OutName)
-    FileHandle.write(line)
-
-    line = "Ds9OutNum = {} \n".format(parvar.Ds9OutNum)
-    FileHandle.write(line)
-
-    line = "Ds9FitReg = {} \n".format(parvar.Ds9FitReg)
-    FileHandle.write(line)
-
-    line = "BoxOut = {} \n".format(parvar.BoxOut)
-    FileHandle.write(line)
-
-    line = "SexSort = {} \n".format(parvar.SexSort)
-    FileHandle.write(line)
-
-    line = "SexArSort = {} \n".format(parvar.SexArSort)
-    FileHandle.write(line)
-
-    line = "Erase = {} \n".format(parvar.Erase)
-    FileHandle.write(line)
-
-    line = "Nice = {} \n".format(parvar.Nice)
-    FileHandle.write(line)
-
-    line = "Overwrite = {} \n".format(parvar.Overwrite)
-    FileHandle.write(line)
-
-    line = "Execute = {} \n".format(parvar.Execute)
-    FileHandle.write(line)
-
-    line = "TempDir = {} \n".format(parvar.TempDir)
-    FileHandle.write(line)
-
-#    line = "PixDir = {} \n".format(parvar.PixDir)
-#    FileHandle.write(line)
-
-#    line = "MaskPixDir = {} \n".format(parvar.MaskPixDir)
-#    FileHandle.write(line)
-
-    line = "SkyDir = {} \n".format(parvar.SkyDir)
-    FileHandle.write(line)
-
-    line = "OutputDir = {} \n".format(parvar.OutputDir)
-    FileHandle.write(line)
-
-    line = "InputDir = {} \n".format(parvar.InputDir)
-    FileHandle.write(line)
-
-    line = "NCol = {} \n".format(parvar.NCol)
-    FileHandle.write(line)
-
-    line = "NRow = {} \n".format(parvar.NRow)
-    FileHandle.write(line)
-
-    line = "Buffer = {} \n".format(parvar.Buffer)
-    FileHandle.write(line)
-
-    line = "Total = {} \n".format(parvar.Total)
-    FileHandle.write(line)
-
-    line = "LogFile = {} \n".format(parvar.LogFile)
-    FileHandle.write(line)
-
-    line = "BtFile = {} \n".format(parvar.BtFile)
-    FileHandle.write(line)
-
-    line = "FitsFile = {} \n".format(parvar.FitsFile)
-    FileHandle.write(line)
-
-    line = "SimulFit = {} \n".format(parvar.SimulFit)
-    FileHandle.write(line)
-
-    line = "Contrast = {} \n".format(parvar.Contrast)
-    FileHandle.write(line)
-
-    line = "Bias = {} \n".format(parvar.Bias)
-    FileHandle.write(line)
-
-# ellipsectgalfit
-
-    line = "ranx = {} \n".format(parvar.ranx)
-    FileHandle.write(line)
-
-    line = "rany = {} \n".format(parvar.rany)
-    FileHandle.write(line)
-
-    line = "plotsub = {} \n".format(parvar.flagsub)
-    FileHandle.write(line)
-
-    line = "dpi = {} \n".format(parvar.dpi)
-    FileHandle.write(line)
-
-    line = "outsb = {} \n".format(parvar.flagout)
-    FileHandle.write(line)
-
-    line = "plotpix = {} \n".format(parvar.flagpix)
-    FileHandle.write(line)
-
-
-
-
-
-
-    line = "  \n\n"
-    FileHandle.write(line)
-
-
-    return True
+def write_configuration(parvar, file_handle):
+    """
+    Write the effective DGCG configuration to the log file.
+
+    Parameters
+    ----------
+    parvar : dgcg.lib.core.ParamFile
+        Run parameters containing the configuration dictionary.
+    file_handle : file object
+        Open log file for writing.
+    """
+
+    print(file=file_handle)
+    print("=" * 65, file=file_handle)
+    print(" DGCG Configuration Parameters", file=file_handle)
+    print("=" * 65, file=file_handle)
+
+    for key, value in parvar.ConfigValues.items():
+        print(f" {key:<22} = {value}", file=file_handle)
+
+    print("=" * 65, file=file_handle)
+    print(file=file_handle)
 
 
 ####

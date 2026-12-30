@@ -126,18 +126,24 @@ def mainDGCG(argv=None):
     # Load available PSFs and their image coordinates.
     ParVar.PsfCatalog = core.load_psf_catalog(ParVar.PsfDir)
 
+    # Generate and display the run summary.
+    summary = format_run_summary(ParVar)
+    print(summary)
+
+    # Initialize the DGCG log file.
+    flog = open(ParVar.LogFile, "w", encoding="utf-8")
+
+    # Record the run summary and configuration.
+    print(summary, file=flog)
+    output.write_configuration(ParVar, flog)
+
+    flog.flush()
 
 
 
     #lastmod
 
 
-
-    flog = open(ParVar.LogFile, "w") #check what is going to be printed in logfile
-
-    # print DGCG options in Log file
-
-    output.PrintVar(ParVar,flog)
 
     #    OffsetFile = "OffsetPos"
 
@@ -779,6 +785,9 @@ def load_run_parameters(config_file):
     """
     values = config.read_config(config_file)
     parameters = core.ParamFile()
+    # Preserve the configuration for reproducibility.
+    parameters.ConfigValues = values.copy()
+
     parameters.Img = values["img"]
     parameters.SexCat = values["sexcat"]
     parameters.FileOut = values["fileout"]
@@ -873,6 +882,52 @@ def cleanFiles(ParVar: core.ParamFile):
         for path in Path.cwd().glob("galfit.*"):
             if path.is_file():
                 path.unlink(missing_ok=True)
+
+
+
+
+def format_run_summary(parvar):
+    """
+    Generate a formatted summary of the current DGCG run.
+
+    Parameters
+    ----------
+    parvar : dgcg.lib.core.ParamFile
+        Run parameters and image information.
+
+    Returns
+    -------
+    str
+        Formatted run summary.
+    """
+
+    sky_status = "Enabled" if parvar.SkyFit else "Disabled"
+
+    lines = [
+        "=" * 65,
+        " DGCG Run Summary",
+        "=" * 65,
+        f" Input image          : {parvar.Img}",
+        f" SExtractor catalog   : {parvar.SexCat}",
+        f" Image dimensions     : {parvar.NCol} x {parvar.NRow}",
+        f" Detected objects     : {parvar.Total}",
+        f" Available PSFs       : {len(parvar.PsfCatalog)}",
+        f" Fitting model        : {parvar.FitFunc}",
+        f" Parallel processes   : {parvar.Jobs}",
+        f" Sky estimation       : {sky_status}",
+        "-" * 65,
+        f" Magnitude range      : {parvar.MagMin} - {parvar.MagMax}",
+        f" CLASS_STAR threshold : {parvar.GalClas}",
+        f" Kron scale           : {parvar.KronScale}",
+        f" Fitting box scale    : {parvar.FitBox}",
+        f" Output directory     : {parvar.OutputDir}",
+        "=" * 65,
+    ]
+
+    return "\n".join(lines)
+
+
+
 
 
 
