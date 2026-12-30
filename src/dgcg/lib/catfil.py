@@ -7,6 +7,7 @@ import sys
 import scipy
 import scipy.special
 import subprocess as sp
+import pandas as pd
 
 from dgcg.lib import check
 
@@ -937,135 +938,58 @@ def ds9kron(sexfile, sexfile2, regfile):
     f_out.close()
 
 
+def sort_catalogs(parvar):
+    """
+    Sort the SExtractor catalog by magnitude and ellipse area.
 
-def CatSort(parvar):
-    # k Check
-    "sort the sextractor catalog by magnitude,"
-    "get sizes for objects and write it in a new file"
+    Both output catalogs preserve the original 15-column
+    SExtractor structure.
 
-# The sextractor catalog must contain the following parameters:
-#   1 NUMBER                 Running object number
-#   2 ALPHA_J2000            Right ascension of barycenter (J2000)                      [deg]
-#   3 DELTA_J2000            Declination of barycenter (J2000)                          [deg]
-#   4 X_IMAGE                Object position along x                                    [pixel]
-#   5 Y_IMAGE                Object position along y                                    [pixel]
-#   6 MAG_APER               Fixed aperture magnitude vector                            [mag]
-#   7 KRON_RADIUS            Kron apertures in units of A or B
-#   8 FLUX_RADIUS            Fraction-of-light radii                                    [pixel]
-#   9 ISOAREA_IMAGE          Isophotal area above Analysis threshold                    [pixel**2]
-#  10 A_IMAGE                Profile RMS along major axis                               [pixel]
-#  11 ELLIPTICITY            1 - B_IMAGE/A_IMAGE
-#  12 THETA_IMAGE            Position angle (CCW/x)                                     [deg]
-#  13 BACKGROUND             Background at centroid position                            [count]
-#  14 CLASS_STAR             S/G classifier output
-#  15 FLAGS                  Extraction flags
+    Parameters
+    ----------
+    parvar : dgcg.lib.core.ParamFile
+        DGCG run parameters.
 
-    print("Sorting and getting sizes for objects \n")
+    Returns
+    -------
+    int
+        Total number of detected objects.
 
-    n, alpha, delta, xx, yy, mg, kr, fluxrad, ia, ai, e, theta, bkgd, idx, flg = np.genfromtxt(
-        parvar.SexCat, delimiter="", unpack=True)
+    Raises
+    ------
+    ValueError
+        If the catalog is empty or does not contain 15 columns.
+    """
 
-    n = n.astype(int)
-    flg = flg.astype(int)
+    # Preserve the original numerical representation.
+    rows = np.loadtxt(parvar.SexCat, dtype=str, ndmin=2)
 
-    Rkron = parvar.KronScale * ai * kr
+    if rows.size == 0 or rows.shape[1] != 15:
+        raise ValueError(
+            "Expected a nonempty 15-column SExtractor catalog"
+        )
 
-    Rwsky = parvar.SkyScale * ai * kr + parvar.Offset + parvar.SkyWidth
+    # Extract the quantities required for sorting.
+    mag, kron, major, e = rows[:, [5, 6, 9, 10]].astype(float).T
 
-#   considering to use only  KronScale instead of SkyScale:
-#    Rwsky = parvar.KronScale * ai * kr + parvar.Offset + parvar.SkyWidth
+    # Compute the scaled ellipse area.
+    a = np.maximum(
+        parvar.KronScale * major * kron + parvar.Offset, 1
+    )
 
-    Bim = (1 - e) * Rkron
+    area = np.pi * a**2 * (1 - e)
 
-    Area = np.pi * Rkron * Bim*(-1)
+    # Sort from brightest to faintest.
+    by_mag = np.argsort(mag, kind="stable")
 
-    (sxmin, sxmax, symin, symax) = GetSize(xx, yy, Rkron, theta, e, parvar.NCol, parvar.NRow)
+    # Sort from largest to smallest ellipse.
+    by_area = np.argsort(-area, kind="stable")
 
-    (sxsmin, sxsmax, sysmin, sysmax) = GetSize(
-        xx, yy, Rwsky, theta, e, parvar.NCol, parvar.NRow)
+    # Write both catalogs using the original columns.
+    np.savetxt(parvar.SexSort, rows[by_mag], fmt="%s")
+    np.savetxt(parvar.SexArSort, rows[by_area], fmt="%s")
 
-    f_out = open(parvar.SexSort, "w")
-
-    index = mg.argsort()
-
-    for i in index:
-
-        line = "{} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} \n".format(n[i], alpha[i], delta[i], xx[i], yy[i], mg[i], kr[i], fluxrad[i], ia[i], ai[i], e[i], theta[i], bkgd[i], idx[i], flg[i], np.int(
-            np.round(sxmin[i])), np.int(np.round(sxmax[i])), np.int(np.round(symin[i])), np.int(np.round(symax[i])), np.int(np.round(sxsmin[i])), np.int(np.round(sxsmax[i])), np.int(np.round(sysmin[i])), np.int(np.round(sysmax[i])))
-        f_out.write(line)
-
-    f_out.close()
-
-    return len(n)
-
-
-def CatArSort(parvar):
-    # k Check
-
-    # sort the sextractor
-    # catalog by magnitude,
-    # get sizes for objects
-    # and write it in a new file
-
-    # The sextractor catalog must contain the following parameters:
-    #   1 NUMBER                 Running object number
-    #   2 ALPHA_J2000            Right ascension of barycenter (J2000)                      [deg]
-    #   3 DELTA_J2000            Declination of barycenter (J2000)                          [deg]
-    #   4 X_IMAGE                Object position along x                                    [pixel]
-    #   5 Y_IMAGE                Object position along y                                    [pixel]
-    #   6 MAG_APER               Fixed aperture magnitude vector                            [mag]
-    #   7 KRON_RADIUS            Kron apertures in units of A or B
-    #   8 FLUX_RADIUS            Fraction-of-light radii                                    [pixel]
-    #   9 ISOAREA_IMAGE          Isophotal area above Analysis threshold                    [pixel**2]
-    #  10 A_IMAGE                Profile RMS along major axis                               [pixel]
-    #  11 ELLIPTICITY            1 - B_IMAGE/A_IMAGE
-    #  12 THETA_IMAGE            Position angle (CCW/x)                                     [deg]
-    #  13 BACKGROUND             Background at centroid position                            [count]
-    #  14 CLASS_STAR             S/G classifier output
-    #  15 FLAGS                  Extraction flags
-
-
-    print("Sorting and getting sizes for objects \n")
-
-    n, alpha, delta, xx, yy, mg, kr, fluxrad, ia, ai, e, theta, bkgd, idx, flg = np.genfromtxt(
-        parvar.SexCat, delimiter="", unpack=True)
-
-    n = n.astype(int)
-    flg = flg.astype(int)
-
-    Rkron = parvar.KronScale * ai * kr
-
-    Rwsky = parvar.SkyScale * ai * kr + parvar.Offset + parvar.SkyWidth
-
-
-#   considering to use only  KronScale instead of SkyScale
-#    Rwsky = parvar.KronScale * ai * kr + parvar.Offset + parvar.SkyWidth
-
-    Bim = (1 - e) * Rkron
-
-    Area = np.pi * Rkron * Bim *(-1)
-
-    (sxmin, sxmax, symin, symax) = GetSize(xx, yy, Rkron, theta, e, parvar.NCol, parvar.NRow)
-
-    (sxsmin, sxsmax, sysmin, sysmax) = GetSize(
-        xx, yy, Rwsky, theta, e, parvar.NCol, parvar.NRow)
-
-
-    f_out = open(parvar.SexArSort, "w")
-
-    index = Area.argsort()
-    for i in index:
-
-        line = "{} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}\n".format(n[i], alpha[i], delta[i], xx[i], yy[i], mg[i], kr[i], fluxrad[i], ia[i], ai[i], e[i], theta[i], bkgd[i], idx[i], flg[i], np.int(
-            np.round(sxmin[i])), np.int(np.round(sxmax[i])), np.int(np.round(symin[i])), np.int(np.round(symax[i])), np.int(np.round(sxsmin[i])), np.int(np.round(sxsmax[i])), np.int(np.round(sysmin[i])), np.int(np.round(sysmax[i])))
-
-        f_out.write(line)
-
-    f_out.close()
-
-    return len(n)
-
-
+    return len(rows)
 
 def GetSize(x, y, R, theta, ell, ncol, nrow):
     "this subroutine get the maximun"
@@ -1540,74 +1464,104 @@ def _update_catalog_flags(catalog_path, saturated_ids):
     temporary_path.replace(path)
 
 
+def load_object_catalog(parvar, fit_bounds):
+    """
+    Load the sorted SExtractor catalog and derive fitting parameters.
 
+    Parameters
+    ----------
+    parvar : dgcg.lib.core.ParamFile
+        DGCG run parameters.
 
-######
+    fit_bounds : dict
+        Fitting boundaries indexed by SExtractor object number.
 
-#not checked
-# moved to output.py
-#def ReadConstraints(file, numobj):
-#    "Read constraints file and get constraints for parameters"
+    Returns
+    -------
+    pandas.DataFrame
+        Complete object catalog containing the original SExtractor
+        measurements, derived parameters, and fitting coordinates.
+    """
 
-# Read Constraints File
-# and get contraints for
-# parameters
+    columns = [
+        "Num",
+        "RA",
+        "Dec",
+        "XPos",
+        "YPos",
+        "Mag",
+        "Kron",
+        "FluxRad",
+        "IsoArea",
+        "AIm",
+        "E",
+        "Theta",
+        "Background",
+        "Class",
+        "Flag",
+    ]
 
+    # Read the original SExtractor measurements.
+    obj = pd.read_csv(
+        parvar.SexSort,
+        sep=r"\s+",
+        comment="#",
+        header=None,
+        usecols=range(len(columns)),
+        dtype=float,
+    )
 
-#    flag = 1
+    obj.columns = columns
 
-# Constraints file
+    # Preserve integer object identifiers and flags.
+    obj = obj.astype({"Num": "Int64", "Flag": "Int64"})
 
-#    magmin = -99
-#    magmax = 99
+    # Validate catalog identifiers and flags.
+    if obj[["Num", "Flag"]].isna().any().any() or not obj["Num"].is_unique:
+        raise ValueError("Missing NUMBER or FLAGS, or duplicate NUMBER")
 
-#    remin = -10000
-#    remax = 10000
+    if len(obj) != parvar.Total:
+        raise ValueError("Catalog size differs from ParVar.Total")
 
-#    nmin = -100
-#    nmax = 100
+    # Convert SExtractor parameters to GALFIT conventions.
+    obj["Angle"] = obj["Theta"] - 90
+    obj["AR"] = 1 - obj["E"]
 
-#    with open(file) as INCONS:
-#        try:
+    # Initialize the working sky from the catalog background.
+    obj["Sky"] = obj["Background"].copy()
+    obj["SkyFlag"] = True
 
-            # All lines including the blank ones
-#            lines = (line.rstrip() for line in INCONS)
-#            lines = (line.split('#', 1)[0]
-#                     for line in lines)  # remove comments
-            # remove lines containing only comments
-#            lines = (line.rstrip() for line in lines)
-#            lines = (line for line in lines if line)  # Non-blank lines
+    # Compute the original Kron semimajor axis.
+    radius = obj["AIm"] * obj["Kron"]
 
-#            lines = list(lines)
-#            index = 0
-#            while index < len(lines):
+    # Compute the segmentation ellipse semimajor axis.
+    obj["RKron"] = (
+        parvar.KronScale * radius + parvar.Offset
+    ).clip(lower=1)
 
-#                line = lines[index]
-#                (params) = line.split()
+    # Compute the outer radius for sky estimation.
+    obj["RSky"] = (
+        parvar.SkyScale * radius
+        + parvar.Offset
+        + parvar.SkyWidth
+    ).clip(lower=1)
 
-#                if len(params) > 3:
+    # Retrieve the fitting boundaries previously computed by BoxDs9.
+    bounds = pd.DataFrame.from_dict(
+        fit_bounds,
+        orient="index",
+        columns=["XMin", "XMax", "YMin", "YMax"],
+    ).astype("Int64")
 
-#                    if params[3] == "to":     # input image
-#                        if params[0] == numobj:
+    obj = obj.join(bounds, on="Num", validate="one_to_one")
 
-#                            if(params[1] == "mag" or params[1] == 3):
+    # Coordinate offsets between the original image and the cutout.
+    obj["OFFX"] = obj["XMin"] - 1
+    obj["OFFY"] = obj["YMin"] - 1
 
-#                                magmin = params[2]
-#                                magmax = params[4]
+    # Galaxy coordinates in the individual GALFIT cutout.
+    obj["XFit"] = obj["XPos"] - obj["OFFX"]
+    obj["YFit"] = obj["YPos"] - obj["OFFY"]
 
-#                            if(params[1] == "re" or params[1] == 4 or params[1] == "rs"):
+    return obj
 
-#                                remin = params[2]
-#                                remax = params[4]
-
- #                           if(params[1] == "n" or params[1] == 5):
-
-#                                nmin = params[2]
-#                                nmax = params[4]
-
-#                index += 1
-
-#        except:
-#            print("Can't open constraints file or it was not provided \n")
-
-#    return (magmin, magmax, remin, remax, nmin, nmax)

@@ -89,13 +89,8 @@ def mainDGCG(argv=None):
     ParVar.Gain = header.get("GAIN", 7)
 
 
-
-    # Draw larger mask ellipses first so smaller objects keep their labels.
-    catfil.CatArSort(ParVar)
-
-    # Process fitting targets from lower (brighter) to higher (fainter) magnitude.
-    ParVar.Total = catfil.CatSort(ParVar)
-
+    # Sort the SExtractor catalog by magnitude and ellipse area.
+    ParVar.Total = catfil.sort_catalogs(ParVar)
 
     # Update saturation flags before building the masks.
     catfil.UpdateSatFlags(ParVar)
@@ -141,118 +136,17 @@ def mainDGCG(argv=None):
 
 
 
+    # Load the complete SExtractor catalog and derived parameters.
+    Obj = catfil.load_object_catalog(ParVar, fit_bounds)
+
+    # Total number of objects before selection.
+    Tot = len(Obj)
+
     #lastmod
 
 
 
-    #    fskycrash = open(dgcg.SkyCrashes, "w")
-    #    fskyfit = open(ParVar.SkyFitted, "w")
 
-    ############################
-    # defining a object Class to store all the variables
-    Obj = core.Object()
-    ############################
-
-    ###############  Read in sextractor sorted data ################
-
-    # check: move below to a function
-
-    Obj.Num, Obj.RA, Obj.Dec, Obj.XPos, Obj.YPos, Obj.Mag, Obj.Kron, Obj.FluxRad, Obj.IsoArea, Obj.AIm, Obj.E, Obj.Theta, Obj.Background, Obj.Class, Obj.Flag, Obj.XMin, Obj.XMax, Obj.YMin, Obj.YMax, Obj.XSMin, Obj.XSMax, Obj.YSMin, Obj.YSMax = np.genfromtxt(
-	    ParVar.SexSort, delimiter="", unpack=True)  # sorted
-
-    Obj.Angle = Obj.Theta - 90
-    Obj.AR = 1 - Obj.E
-    Obj.RKron = ParVar.KronScale * Obj.AIm * Obj.Kron
-    Obj.Sky = Obj.Background
-
-    Obj.Num = Obj.Num.astype(int)
-    Obj.Flag = Obj.Flag.astype(int)
-
-    # other stuff:
-
-    #    Tot = len(Obj.Num)
-    Tot = ParVar.Total
-
-    Obj.Sersic = [ParVar.NSer] * Tot #check this for range of random Sersic separate range
-    Obj.Sersic = np.array(Obj.Sersic)
-
-    Obj.RSky = ParVar.SkyScale * Obj.AIm * Obj.Kron + ParVar.Offset + ParVar.SkyWidth
-    Obj.RKron = ParVar.KronScale * Obj.AIm * Obj.Kron
-
-
-    masky = Obj.RSky <= 0
-    if masky.any():
-        Obj.RSky[masky] = 1
-
-    maskron = Obj.RKron <= 0
-    if maskron.any():
-        Obj.RKron[maskron] = 1
-
-    Obj.SkyFlag = [True] * Tot
-    Obj.SkyFlag = np.array(Obj.SkyFlag)
-
-    Obj.Neighbors = Obj.Num
-
-
-    # subpanel stuff:
-
-    Obj.IX = (Obj.XPos / XChunk) + 1
-    Obj.IY = (Obj.YPos / YChunk) + 1
-
-    Obj.IX = Obj.IX.astype(int)
-    Obj.IY = Obj.IY.astype(int)
-
-
-    Obj.XMin = Obj.XMin.astype(int)
-    Obj.XMax = Obj.XMax.astype(int)
-    Obj.YMin = Obj.YMin.astype(int)
-    Obj.YMax = Obj.YMax.astype(int)
-
-    Obj.XSMin = Obj.XSMin.astype(int)
-    Obj.XSMax = Obj.XSMax.astype(int)
-    Obj.YSMin = Obj.YSMin.astype(int)
-    Obj.YSMax = Obj.YSMax.astype(int)
-
-
-
-    maskblkx = Obj.IX > ParVar.Split
-    if maskblkx.any():
-        Obj.IX[maskblkx]= Obj.IX[maskblkx] -1
-
-
-    maskblky = Obj.IY > ParVar.Split
-    if maskblky.any():
-        Obj.IY[maskblky]= Obj.IY[maskblky] -1
-
-
-    #  Make sure the object coordinate in the subpanel is correct
-
-    # create arrays
-
-    Obj.XBuffer=np.array([0]*Tot)
-    Obj.YBuffer=np.array([0]*Tot)
-
-
-    maskix = Obj.IX == 1
-    if maskix.any():
-        Obj.XBuffer[maskix] = 0
-
-    maskix = Obj.IX != 1
-    if maskix.any():
-        Obj.XBuffer[maskix] = ParVar.Buffer
-
-    maskiy = Obj.IY == 1
-    if maskiy.any():
-        Obj.YBuffer[maskiy] = 0
-
-    maskiy = Obj.IY != 1
-    if maskiy.any():
-        Obj.YBuffer[maskiy] = ParVar.Buffer
-
-    # Obj.OFFX and Obj.OFFY transform coordinates
-    #  from big image to tile image --> IM-X-Y.fits
-    Obj.OFFX = (Obj.IX - 1) * XChunk - Obj.XBuffer
-    Obj.OFFY = (Obj.IY - 1) * YChunk - Obj.YBuffer
 
 
     ##############################################################
